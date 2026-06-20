@@ -1,0 +1,188 @@
+#include <Servo.h>
+
+const int STBY = 3;
+const int RIGHT_PWM = 5;
+const int LEFT_PWM = 6;
+const int RIGHT_DIR = 7;
+const int LEFT_DIR = 8;
+
+const int TRIG_PIN = 13;
+const int ECHO_PIN = 12; 
+
+const int SERVO_PIN = 2; 
+
+Servo scanServo;
+
+const int SPEED = 100;
+
+const int TURN_SPEED = 100;
+const int WALL_DISTANCE = 20;
+
+
+void setup() {
+  // put your setup code here, to run once:
+  Serial.begin(9600);
+  
+  pinMode (STBY, OUTPUT);
+  pinMode (RIGHT_PWM, OUTPUT);
+  pinMode (LEFT_PWM, OUTPUT);
+  pinMode (RIGHT_DIR, OUTPUT);
+  pinMode (LEFT_DIR, OUTPUT);
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, OUTPUT);
+
+  scanServo.attach(SERVO_PIN);
+  scanServo.write(90);
+  
+  digitalWrite(STBY, HIGH);
+  stopCar();
+
+  delay(1000);
+}
+
+void loop() {
+  // put your main code here, to run repeatedly:
+  scanServo.write(90);
+  delay(150);
+  int frontDistance = getDistance();
+
+  if (frontDistance > WALL_DISTANCE || frontDistance == 0) {
+    moveForward();
+  }
+  else {
+    avoidWall();
+  }
+}
+
+void avoidWall() {
+  // if car detect a wall
+  // stop car
+  // move backwards
+  // scan area
+  // turn car into open area
+  // start moving again
+  stopCar(); 
+  delay(500);
+
+  moveBackward();
+  delay(400);
+
+  stopCar();
+  delay(200);
+  int leftDistance = lookLeft();
+  Serial.print("Left Distance: ");
+  Serial.println(leftDistance);
+  delay(200);
+
+  int rightDistance = lookRight();
+  Serial.print("Right Distance: ");
+  Serial.println(rightDistance);
+  delay(200);
+
+  if (leftDistance > rightDistance) {
+    turnLeft();
+  }
+  else if (rightDistance > leftDistance) {
+    turnRight();
+  }
+  else {
+    return;
+  }
+  stopCar();
+  delay(200);
+
+}
+
+
+void moveForward() {
+  digitalWrite(STBY, HIGH);
+  digitalWrite(RIGHT_DIR, HIGH);
+  digitalWrite(LEFT_DIR, HIGH);
+
+  analogWrite(RIGHT_PWM, SPEED); 
+  analogWrite(LEFT_PWM, SPEED);
+
+  Serial.println("Move right motor");
+  Serial.println("Move left motor");
+}
+
+void moveBackward() {
+  digitalWrite(STBY, HIGH);
+  digitalWrite(RIGHT_DIR, LOW);
+  digitalWrite(LEFT_DIR, LOW);
+
+  analogWrite(RIGHT_PWM, SPEED); 
+  analogWrite(LEFT_PWM, SPEED);
+
+  Serial.println("Move right motor");
+  Serial.println("Move left motor");
+}
+  
+void turnLeft() {
+  digitalWrite(STBY, HIGH);
+  digitalWrite(RIGHT_DIR, HIGH);
+  digitalWrite(LEFT_DIR, LOW);
+
+  analogWrite(RIGHT_PWM, SPEED); 
+  analogWrite(LEFT_PWM, SPEED);
+  delay(350);
+  stopCar();
+
+  Serial.println("Move right motor");
+  Serial.println("Move left motor");
+}
+
+void turnRight() {
+  digitalWrite(STBY, HIGH);
+  digitalWrite(RIGHT_DIR, LOW);
+  digitalWrite(LEFT_DIR, HIGH);
+
+  analogWrite(RIGHT_PWM, SPEED); 
+  analogWrite(LEFT_PWM, SPEED);
+  delay(350);
+  stopCar();
+  Serial.println("Move right motor");
+  Serial.println("Move left motor");
+}
+  // digitalWrite(MOTOR_STBY, HIGH);
+  // digitalWrite(RIGHT_DIR, HIGH);
+  // digitalWrite(LEFT_DIR, HIGH);
+  // digitalWrite(RIGHT_PWM, SPEED);
+  // digitalWrite(LEFT_PWM, SPEED);
+
+
+void stopCar() {
+  analogWrite(RIGHT_PWM, 0);
+  analogWrite(LEFT_PWM, 0);
+}
+
+int lookRight() {
+  scanServo.write(15); 
+  delay(1000);
+  return getDistance();
+
+}
+
+int lookLeft() {
+  scanServo.write(165); 
+  delay(1000);
+  return getDistance();
+}
+
+int getDistance() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  int duration = pulseIn(ECHO_PIN, HIGH, 25000);
+
+  if (duration == 0) {
+    return 0;
+  }
+  int distance = duration * 0.034 / 2;
+  return distance; 
+}
